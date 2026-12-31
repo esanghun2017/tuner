@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Tuner</title>
+<meta name="apple-mobile-web-app-title" content="Tuner">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{color-scheme:light;--bg:#f2f2f7;--card:#fff;--ink:#000;--mut:#8e8e93;--sec:#3c3c43;--line:rgba(60,60,67,.18);--fill:rgba(118,118,128,.12);--acc:#007aff;--up:#248a3d;--dn:#ff3b30}
+*{box-sizing:border-box;min-width:0}
+html{touch-action:manipulation}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Helvetica Neue",system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
+.wrap{max-width:720px;margin:0 auto;padding:10px 16px 60px}
+.card{background:var(--card);border-radius:12px;padding:14px 16px;margin-bottom:28px}
+.gh{font-size:13px;font-weight:400;color:var(--mut);margin:0 0 7px 16px;text-transform:uppercase;letter-spacing:0}
+.foot{font-size:13px;color:var(--mut);margin:-21px 16px 28px}
+h1{font-size:34px;line-height:1.1;margin:2px 0 4px;font-weight:700;letter-spacing:.01em}
+.sub{color:var(--mut);font-size:13px}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.pos{color:var(--up)}.neg{color:var(--dn)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.nav{display:flex;justify-content:space-between;align-items:center;min-height:44px}
+.eye{background:var(--fill);color:var(--acc);-webkit-text-fill-color:var(--acc);font-size:15px;font-weight:500;min-width:68px;height:32px;padding:0 14px;border-radius:16px;display:inline-flex;align-items:center;justify-content:center}
+.eye:active{opacity:.6}
+.intro{margin:0 0 18px}
+.tin{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:0;border-radius:10px;background:var(--fill);color:#000;-webkit-text-fill-color:#000;margin-top:4px}
+#app .eye,.nav .eye{min-width:0;padding:0 12px}
+.tot{margin-top:10px;font-size:15px;color:var(--mut)}.tot b{color:var(--ink);font-weight:600}
+.score{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;text-align:center;padding:6px 0 2px}
+.score .n{font-size:48px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;font-family:ui-rounded,-apple-system,"SF Pro Rounded",system-ui,sans-serif}
+.score .l{font-size:13px;color:var(--mut);margin-top:4px}
+.arrow{font-size:20px;color:#c7c7cc}
+.delta{text-align:center;font-weight:600;font-size:15px;margin-top:8px}
+.spx{text-align:center;font-size:13px;color:var(--sec);margin-top:10px;padding-top:10px;border-top:.5px solid var(--line)}
+.spx span{color:var(--mut)}
+.mets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:12px}
+.met{padding:10px 0;border-bottom:.5px solid var(--line)}
+.met:nth-last-child(-n+3){border-bottom:0}
+.met span{display:block;font-size:13px;color:var(--mut)}
+.met b{display:block;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+.met i{font-style:normal;font-size:12px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin:-14px 0 28px}
+.btn{background:var(--fill);color:var(--acc);-webkit-text-fill-color:var(--acc);padding:7px 14px;min-height:34px;font-size:15px;font-weight:500;border-radius:17px}
+.btn:active{opacity:.6}
+.log{font-size:15px;line-height:1.45;display:none}
+.log.on{display:block}
+.warn{color:var(--dn)}
+</style>
+<div class="nav">
+  <span class="sub">2027 PORTFOLIO</span>
+  <div style="display:flex;gap:8px"><button class="eye" id="eye" aria-label="금액 숨기기"><span id="eyeI">Hide</span></button><button class="eye" id="gear">Settings</button></div>
+</div>
+<section id="setup" style="display:none">
+  <h1>Tuner</h1>
+  <p class="sub" style="font-size:15px">Apps Script 링크와 Access key를 넣어주세요. 이 기기에만 저장돼요.</p>
+  <section class="card">
+    <label class="sub" for="inUrl">Apps Script link</label>
+    <input class="tin" id="inUrl" type="url" name="tuner-script-url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <label class="sub" for="inKey" style="display:block;margin-top:12px">Access key</label>
+    <input class="tin" id="inKey" type="text" name="tuner-access-code" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" style="-webkit-text-security:disc">
+    <div style="display:flex;gap:8px;margin-top:8px"><button class="btn" id="shKey" type="button">Show key</button><button class="btn" id="cpKey" type="button">Copy key</button><button class="btn" id="cpUrl" type="button">Copy link</button></div>
+    <div style="display:flex;gap:8px;margin-top:14px"><button class="btn" id="connect" style="background:var(--acc);color:#fff;-webkit-text-fill-color:#fff">Connect</button><button class="btn" id="cancel">Cancel</button></div>
+    <div id="setErr" style="color:var(--dn);font-size:14px;margin-top:10px"></div>
+  </section>
+</section>
+<div id="app" style="display:none">
+<div class="intro">
+  <h1>Tuner</h1>
+  <div class="sub" id="asof"></div>
+  <div class="sub" style="font-size:15px">한 종목을 ±1% 바꾸면, 나머지는 점수가 올라가는 쪽으로 자동 조정됩니다</div>
+  <div class="tot">총 평가액 <b id="tot"></b></div>
+</div>
+
+<h2 class="gh">점수</h2>
+<section class="card">
+  <div class="score">
+    <div><div class="n" id="s0">–</div><div class="l">현재</div></div>
+    <div class="arrow">›</div>
+    <div><div class="n" id="s1">–</div><div class="l">튜닝 후</div></div>
+  </div>
+  <div class="delta" id="sd"></div>
+  <div class="spx">비교 기준 <b>S&amp;P 500 ≈ 40점</b> <span>· 같은 공식, 추정 범위 37~43</span></div>
+</section>
+
+<h2 class="gh">지표</h2>
+<section class="card" style="padding-top:4px;padding-bottom:4px">
+  <div class="mets" id="mets"></div>
+</section>
+<div class="acts">
+  <button class="btn" id="undo">되돌리기</button>
+  <button class="btn" id="reset">처음으로</button>
+  <button class="btn" id="unlock">고정 모두 풀기</button>
+</div>
+
+<div id="logWrap" style="display:none"><h2 class="gh">마지막 조정</h2>
+<section class="card"><div class="log" id="log"></div></section></div>
+
+<style>
+.th,.row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.4fr) minmax(0,1fr) auto;gap:8px;align-items:center}
+.th{font-size:12px;color:var(--mut);padding:10px 0 6px;border-bottom:.5px solid var(--line)}
+#rows{margin-right:-16px}
+.row{padding:10px 16px 10px 0;border-bottom:.5px solid var(--line)}
+.row:last-child{border-bottom:0}
+.tk{font-weight:600;display:flex;align-items:center;gap:6px}
+.tk small{display:block;font-weight:400;color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lock{background:none;width:24px;height:28px;padding:0;color:#c7c7cc;flex:none;display:grid;place-items:center}
+.lock.on{color:var(--acc)}
+.w{font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}
+.w .o{color:var(--mut)}
+.w .t{font-weight:600}
+.bar{height:4px;background:var(--fill);border-radius:2px;margin-top:5px;position:relative;overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--acc);border-radius:2px;opacity:.85}
+.bar u{position:absolute;top:0;bottom:0;width:2px;background:#000}
+.ch{font-variant-numeric:tabular-nums;font-size:13px;line-height:1.3;color:var(--sec)}
+.ch b{display:block;font-size:15px;font-weight:600}
+.pm{display:flex;background:var(--fill);border-radius:8px;overflow:hidden}
+.pm button{width:36px;height:30px;border-radius:0;background:none;color:#000;padding:0;display:flex;align-items:center;justify-content:center}
+.th span:last-child{width:72px;text-align:center}
+.pm button+button{border-left:.5px solid rgba(60,60,67,.3)}
+.pm button:active{background:rgba(0,0,0,.08)}
+.row.moved .tk>div{color:var(--acc)}
+</style>
+<h2 class="gh">보유 종목</h2>
+<section class="card" style="padding-top:0;padding-bottom:0">
+  <div class="th"><span>종목</span><span>현재 → 튜닝</span><span>변화</span><span>조정</span></div>
+  <div id="rows"></div>
+</section>
+<p class="foot">자물쇠가 파란색이면 고정(자동 조정에서 빠짐). 직접 누른 종목은 자동으로 고정돼요. 막대의 검은 선은 현재 비중.</p>
+
+<style>
+.sec{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 4em;gap:10px;align-items:center;font-size:15px;padding:9px 0;border-bottom:.5px solid var(--line)}
+.sec:last-of-type{border-bottom:0}
+.sec .b{height:6px;background:var(--fill);border-radius:3px;position:relative;overflow:hidden}
+.sec .b i{position:absolute;inset:0 auto 0 0;background:var(--acc);border-radius:3px}
+.sec .b u{position:absolute;top:0;bottom:0;width:2px;background:#000}
+.sec span:last-child{text-align:right;font-variant-numeric:tabular-nums;color:var(--sec)}
+#secs>p{display:none}
+</style>
+<h2 class="gh">섹터 비중 · 튜닝 후</h2>
+<section class="card" style="padding-top:2px;padding-bottom:2px">
+  <div id="secs"></div>
+</section>
+<p class="foot" id="secFoot">검은 선 = 섹터 상한</p>
+
+<style>
+details summary{cursor:pointer;font-size:17px;min-height:48px;padding:0;margin:0;display:flex;align-items:center;justify-content:space-between;list-style:none}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"›";font-size:22px;color:#c7c7cc;transition:transform .2s}
+details[open] summary::after{transform:rotate(90deg)}
+.set{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:10px 0 16px}
+.set label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+input[type=number]{width:100%;font:inherit;font-size:17px;padding:9px 38px 9px 12px;border:0;border-radius:10px;background:var(--fill);color:#000;-webkit-text-fill-color:#000;-moz-appearance:textfield;appearance:textfield;font-variant-numeric:tabular-nums}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.num{position:relative}
+.num .sp{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:2px}
+.num .sp button{width:24px;height:15px;padding:0;border-radius:5px;background:#fff;color:var(--mut);display:grid;place-items:center;box-shadow:0 .5px 1px rgba(0,0,0,.12)}
+.num .sp button:active{color:var(--acc)}
+.as{width:100%;border-collapse:collapse;font-size:15px}
+.as th{text-align:left;font-weight:400;font-size:12px;color:var(--mut);border-bottom:.5px solid var(--line);padding:6px 4px}
+.as td{padding:5px 4px;border-bottom:.5px solid var(--line)}
+.as tr:last-child td{border-bottom:0}
+.as input{padding:7px 32px 7px 8px;font-size:16px}
+details[open]{padding-bottom:14px}
+.how{font-size:15px;color:var(--sec);padding-left:20px;line-height:1.45}
+.how li{margin:6px 0}
+</style>
+<h2 class="gh">설정</h2>
+<section class="card" style="padding:0 16px">
+  <details>
+    <summary>점수 계산 방식 · 가정 수정</summary>
+    <ol class="how">
+      <li><b>점수</b> = (기대수익 + 배당 가산 − 무위험 3%) ÷ 변동성 × 100, 여기서 규칙 위반 벌점을 뺌. 위험 대비 수익이 좋을수록, 배당이 많을수록 높아집니다.</li>
+      <li><b>벌점</b>: 한 종목이 상한을 넘을 때, 캐나다 비중이 범위를 벗어날 때, 한 섹터가 상한을 넘을 때.</li>
+      <li><b>조정 방법</b>: 누른 종목의 1%를 0.1%씩 나눠서, 점수가 가장 많이 오르는 종목에서 빼거나(또는 넣어) 줍니다. 그래도 지금보다 점수가 낮으면, 나머지 종목끼리 0.1%씩 옮겨서 지금보다 높아질 때까지 다듬습니다.</li>
+      <li><b>거래 수 줄이기</b>: 새 종목을 건드릴 때마다 작은 벌점(수수료 $10 생각)을 줘서, 되도록 적은 종목에서 조정합니다.</li>
+    </ol>
+    <div class="set">
+      <div><label for="capCore">코어 종목 상한 %</label><input type="number" id="capCore" value="13.0" step="0.5"></div>
+      <div><label for="capSide">사이드 종목 상한 %</label><input type="number" id="capSide" value="5.0" step="0.5"></div>
+      <div><label for="caLo">캐나다 최소 %</label><input type="number" id="caLo" value="20.0" step="1"></div>
+      <div><label for="caHi">캐나다 최대 %</label><input type="number" id="caHi" value="30.0" step="1"></div>
+      <div><label for="secCap">섹터 상한 %</label><input type="number" id="secCap" value="25.0" step="1"></div>
+      <div><label for="divW">배당 가산 %</label><input type="number" id="divW" value="25.0" step="5"></div>
+    </div>
+    <p class="sub">기대수익·변동성·배당률은 장기 추정치예요(예측이 아님). 숫자를 바꾸면 바로 다시 계산됩니다.</p>
+    <div style="overflow-x:auto"><table class="as"><thead><tr><th>종목</th><th>기대수익 %</th><th>변동성 %</th><th>배당 %</th></tr></thead><tbody id="asm"></tbody></table></div>
+  </details>
+</section>
+</div>
+</div>
+
+<script>
+{
+const ASM={
+AEM:['Agnico Eagle','Materials',8,32,1.4,1],AMZN:['Amazon','Cons. Disc.',11,30,0,0],ATRL:['AtkinsRéalis','Industrials',9,30,0.1,1],
+CNQ:['Canadian Natural','Energy',8,28,5.0,0],CNR:['CN Rail','Industrials',7.5,20,2.5,0],COST:['Costco','Cons. Staples',9,20,0.6,0],
+ENB:['Enbridge','Energy',7,17,6.0,0],GOOGL:['Alphabet','Comm. Services',11,28,0.4,0],JNJ:['Johnson & Johnson','Health Care',6.5,16,3.2,0],
+JPM:['JPMorgan','Financials',8.5,24,2.0,0],LIN:['Linde','Materials',8.5,19,1.3,0],LLY:['Eli Lilly','Health Care',11,30,0.7,0],
+MSFT:['Microsoft','Info. Tech',10.5,25,0.8,0],NVDA:['NVIDIA','Info. Tech',13,48,0,0],RY:['Royal Bank','Financials',8,18,3.4,0],
+TRI:['Thomson Reuters','Industrials',8.5,22,1.5,1],TSLA:['Tesla','Cons. Disc.',10,60,0,1],V:['Visa','Financials',9.5,21,0.8,0],
+WPM:['Wheaton Precious','Materials',8,32,1.0,1]};
+const CAS=new Set(['AEM','ATRL','CNQ','CNR','ENB','RY','TRI','WPM','BNS','TD','BMO','CM','SU','CP','SHOP','BN','FNV','ABX','NTR','MFC','SLF','CSU','ATD','WCN','L','T','BCE','FTS','EMA','POW','IFC','GIB','DOL','QSR','MRU']);
+const SECN={'INFORMATION TECHNOLOGY':'Info. Tech','CONSUMER DISCRETIONARY':'Cons. Disc.','CONSUMER STAPLES':'Cons. Staples','COMMUNICATION SERVICES':'Comm. Services','HEALTH CARE':'Health Care','REAL ESTATE':'Real Estate'};
+const secName=x=>{x=String(x||'').toUpperCase().trim();return SECN[x]||x.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase())||'Other';};
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let D=[],N=0,TOTAL=0,tk=[],price=[],ORIG=[],ASOF='';
+const TECH=new Set(['MSFT','GOOGL','NVDA','AMZN','TSLA']), GOLD=new Set(['AEM','WPM']);
+const $=id=>document.getElementById(id);
+let er=[],vol=[],yl=[],C=[];
+let w=[],locked=[],hist=[],hide=LS.get('tn.hide')==='1',lastLog='';
+const save=()=>{if(!N)return;LS.set('tn.state',JSON.stringify({tk,orig:ORIG,w,locked,lastLog}));const a={};tk.forEach((t,i)=>a[t]=[er[i],vol[i],yl[i]]);LS.set('tn.asm',JSON.stringify(a));};
+const STEP=0.001, RF=0.03, TRADE=0.15;
+
+function rho(a,b){
+  if(a===b) return 1;
+  const A=tk[a],B=tk[b];
+  if(GOLD.has(A)&&GOLD.has(B)) return .85;
+  if(GOLD.has(A)||GOLD.has(B)) return .10;
+  let r=.28;
+  if(TECH.has(A)&&TECH.has(B)) r=.60;
+  else if(D[a][4]===D[b][4]) r+=.25;
+  if(D[a][5]==='CA'&&D[b][5]==='CA') r+=.08;
+  return Math.min(r,.9);
+}
+function buildCov(){C=[];for(let i=0;i<N;i++){C[i]=[];for(let j=0;j<N;j++)C[i][j]=rho(i,j)*vol[i]*vol[j];}}
+function cfg(){const g=id=>parseFloat($(id).value)/100;return{cc:g('capCore'),cs:g('capSide'),lo:g('caLo'),hi:g('caHi'),sc:g('secCap'),dw:(parseFloat($('divW').value)||0)/100};}
+function stats(x){
+  let E=0,Y=0,V=0,ca=0,mx=0;const sec={};
+  for(let i=0;i<N;i++){E+=x[i]*er[i];Y+=x[i]*yl[i];if(D[i][5]==='CA')ca+=x[i];if(x[i]>mx)mx=x[i];sec[D[i][4]]=(sec[D[i][4]]||0)+x[i];
+    let r=0;for(let j=0;j<N;j++)r+=C[i][j]*x[j];V+=x[i]*r;}
+  return{E,Y,s:Math.sqrt(V),ca,mx,sec};
+}
+function score(x,c){
+  const st=stats(x);let p=0;
+  for(let i=0;i<N;i++){const cap=D[i][9]?c.cs:c.cc;if(x[i]>cap)p+=5*(x[i]-cap);}
+  if(st.ca<c.lo)p+=3*(c.lo-st.ca);if(st.ca>c.hi)p+=3*(st.ca-c.hi);
+  for(const k in st.sec)if(st.sec[k]>c.sc)p+=3*(st.sec[k]-c.sc);
+  return 100*((st.E+c.dw*st.Y-RF)/st.s)-100*p;
+}
+const touched=x=>x.reduce((n,v,i)=>n+(Math.abs(v-ORIG[i])>5e-5?1:0),0);
+const obj=(x,c)=>score(x,c)-TRADE*touched(x);
+const r4=v=>Math.round(v*1e4)/1e4;
+
+function adjust(i,dir){
+  const c=cfg(),prev=w.slice(),base=score(prev,c);
+  const d=dir*0.01, nw=Math.max(0,r4(w[i]+d)), real=nw-w[i];
+  if(Math.abs(real)<1e-6) return;
+  const free=[];for(let j=0;j<N;j++)if(j!==i&&!locked[j])free.push(j);
+  if(!free.length){lastLog='<span class="warn">다른 종목이 모두 고정돼 있어서 조정할 수 없어요. 자물쇠를 풀어주세요.</span>';render();return;}
+  hist.push({w:prev,l:locked.slice()});
+  const x=w.slice();x[i]=nw;locked[i]=true;
+  // 1) 필요한 만큼을 0.1%씩 가장 좋은 종목에 배분
+  let need=-real;const sg=Math.sign(need);
+  let chunks=Math.round(Math.abs(need)/STEP);
+  for(let k=0;k<chunks;k++){
+    let best=-1,bv=-Infinity;
+    for(const j of free){if(sg<0&&x[j]<STEP-1e-9)continue;x[j]+=sg*STEP;const v=obj(x,c);x[j]-=sg*STEP;if(v>bv){bv=v;best=j;}}
+    if(best<0)break;x[best]=r4(x[best]+sg*STEP);
+  }
+  // 2) 아직 지금보다 나쁘면, 나머지 종목끼리 옮겨서 개선
+  let steps=0;
+  while(score(x,c)<=base+0.01&&steps<80){
+    let bf=-1,bt=-1,bv=obj(x,c);
+    for(const f of free){if(x[f]<STEP-1e-9)continue;for(const t of free){if(t===f)continue;
+      x[f]-=STEP;x[t]+=STEP;const v=obj(x,c);x[f]+=STEP;x[t]-=STEP;if(v>bv+1e-9){bv=v;bf=f;bt=t;}}}
+    if(bf<0)break;x[bf]=r4(x[bf]-STEP);x[bt]=r4(x[bt]+STEP);steps++;
+  }
+  w=x;
+  const s1=score(w,c),moves=[];
+  for(let j=0;j<N;j++){if(j===i)continue;const dd=w[j]-prev[j];if(Math.abs(dd)>5e-5)moves.push([j,dd]);}
+  moves.sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
+  const ok=s1>base+0.005;
+  lastLog=`<b>${tk[i]} ${dir>0?'+':'−'}1%</b> → ${moves.map(([j,dd])=>`${tk[j]} <span class="${dd>0?'pos':'neg'}">${dd>0?'+':''}${(dd*100).toFixed(1)}%</span>`).join(', ')||'변화 없음'}<br>점수 ${base.toFixed(1)} → <b class="${ok?'pos':'neg'}">${s1.toFixed(1)}</b>`+
+    (ok?'':` <span class="warn">· 이 방향으로는 지금보다 좋게 만들 수 없어요. 되돌리기를 권해요.</span>`);
+  render();
+}
+
+const EYE_ON='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
+const pct=(v,d=1)=>(v*100).toFixed(d)+'%';
+const money=v=>hide?'$•••':(v<0?'−':'+')+'$'+Math.abs(Math.round(v)).toLocaleString('en-US');
+function render(){
+  const c=cfg(),s0=score(ORIG,c),s1=score(w,c),a=stats(ORIG),b=stats(w);
+  $('tot').textContent=hide?'CA$•••,•••':'CA$'+Math.round(TOTAL).toLocaleString('en-US');
+  $('eyeI').textContent=hide?'Show':'Hide';$('eye').setAttribute('aria-label',hide?'금액 보이기':'금액 숨기기');
+  $('s0').textContent=s0.toFixed(1);$('s1').textContent=s1.toFixed(1);
+  const dd=s1-s0;$('sd').innerHTML=Math.abs(dd)<0.05?'<span class="sub">아직 조정 전이에요</span>':`<span class="${dd>0?'pos':'neg'}">${dd>0?'▲':'▼'} ${Math.abs(dd).toFixed(1)}점 ${dd>0?'좋아짐':'나빠짐'}</span>`;
+  const m=[['기대수익',a.E,b.E,1],['변동성',a.s,b.s,-1],['배당률',a.Y,b.Y,1],['캐나다',a.ca,b.ca,0],['최대 비중',a.mx,b.mx,-1],['고정 종목',null,null,0]];
+  $('mets').innerHTML=m.map(([l,x,y,g])=>{
+    if(x===null)return `<div class="met"><span>${l}</span><b>${locked.filter(Boolean).length}개</b></div>`;
+    const d=y-x,cl=Math.abs(d)<5e-5||!g?'sub':((d>0)===(g>0)?'pos':'neg');
+    return `<div class="met"><span>${l}</span><b>${pct(y,2)}</b><i class="${cl}">${Math.abs(d)<5e-5?'변화 없음':(d>0?'+':'')+(d*100).toFixed(2)+'%p'}</i></div>`;}).join('');
+  $('log').innerHTML=lastLog;$('log').classList.toggle('on',!!lastLog);$('logWrap').style.display=lastLog?'block':'none';$('secFoot').textContent='검은 선 = 섹터 상한 '+pct(c.sc,0);
+  const mxw=Math.max(...w,...ORIG);
+  $('rows').innerHTML=D.map((d,i)=>{
+    const diff=w[i]-ORIG[i],amt=diff*TOTAL,sh=amt/price[i],mv=Math.abs(diff)>5e-5;
+    return `<div class="row${mv?' moved':''}">
+      <div class="tk"><button class="lock${locked[i]?' on':''}" data-l="${i}" aria-label="${d[0]} 고정">${locked[i]?'<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 10V7a6 6 0 1 1 12 0v3h1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1h1zm2 0h8V7a4 4 0 1 0-8 0v3z"/></svg>':'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="12" rx="1"/><path d="M8 10V7a4 4 0 0 1 7.5-2"/></svg>'}</button><div>${d[0]}<small>${d[1]}${d[9]?' · side':''}</small></div></div>
+      <div class="w"><span class="o">${pct(ORIG[i])}</span> → <span class="t">${pct(w[i])}</span>
+        <div class="bar"><i style="width:${w[i]/mxw*100}%"></i><u style="left:${ORIG[i]/mxw*100}%"></u></div></div>
+      <div class="ch">${mv?`<b class="${diff>0?'pos':'neg'}">${diff>0?'+':''}${(diff*100).toFixed(1)}%p</b>${money(amt)}<br><span class="sub">${diff>0?'매수':'매도'} ~${hide?'•':Math.abs(sh).toFixed(Math.abs(sh)<10?1:0)}주</span>`:'<span class="sub">–</span>'}</div>
+      <div class="pm"><button data-a="${i}" data-d="-1" aria-label="${d[0]} 1% 내리기"><svg width="13" height="13" viewBox="0 0 14 14"><path d="M2 7h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button data-a="${i}" data-d="1" aria-label="${d[0]} 1% 올리기"><svg width="13" height="13" viewBox="0 0 14 14"><path d="M2 7h10M7 2v10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
+    </div>`;}).join('');
+  const sk=Object.keys(b.sec).sort((p,q)=>b.sec[q]-b.sec[p]),smx=Math.max(c.sc,...Object.values(b.sec));
+  $('secs').innerHTML=sk.map(k=>`<div class="sec"><span>${k}</span><div class="b"><i style="width:${b.sec[k]/smx*100}%;${b.sec[k]>c.sc?'background:var(--dn)':''}"></i><u style="left:${c.sc/smx*100}%"></u></div><span>${pct(b.sec[k])}</span></div>`).join('')+`<p class="sub" style="margin:8px 0 0">검은 선 = 섹터 상한 ${pct(c.sc,0)}</p>`;
+  save();
+}
+function buildAsm(){
+  $('asm').innerHTML=D.map((d,i)=>`<tr><td><b>${d[0]}</b></td><td><input type="number" step="0.5" data-k="er" data-i="${i}" value="${(er[i]*100).toFixed(1)}"></td><td><input type="number" step="1" data-k="vol" data-i="${i}" value="${(vol[i]*100).toFixed(1)}"></td><td><input type="number" step="0.1" data-k="yl" data-i="${i}" value="${(yl[i]*100).toFixed(1)}"></td></tr>`).join('');
+}
+
+$('rows').addEventListener('click',e=>{
+  const a=e.target.closest('[data-a]');if(a){adjust(+a.dataset.a,+a.dataset.d);return;}
+  const l=e.target.closest('[data-l]');if(l){locked[+l.dataset.l]=!locked[+l.dataset.l];render();}
+});
+$('undo').onclick=()=>{const h=hist.pop();if(!h)return;w=h.w;locked=h.l;lastLog='';render();};
+$('reset').onclick=()=>{w=ORIG.slice();locked.fill(false);hist=[];lastLog='';render();};
+$('unlock').onclick=()=>{locked.fill(false);render();};
+$('eye').onclick=()=>{hide=!hide;LS.set('tn.hide',hide?'1':'0');render();};
+document.querySelector('.set').addEventListener('input',render);
+$('asm').addEventListener('input',e=>{const t=e.target,v=parseFloat(t.value);if(isNaN(v))return;const arr={er,vol,yl}[t.dataset.k];arr[+t.dataset.i]=Math.max(t.dataset.k==='vol'?1:0,v)/100;buildCov();render();});
+
+const UP='<svg width="10" height="6" viewBox="0 0 10 6"><path d="M1 5l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function wrapNums(){
+  document.querySelectorAll('input[type=number]').forEach(el=>{
+    if(el.parentElement.classList.contains('num'))return;
+    const w=document.createElement('div');w.className='num';el.before(w);w.appendChild(el);
+    const sp=document.createElement('div');sp.className='sp';
+    sp.innerHTML=`<button type="button" data-s="1" aria-label="올리기">${UP}</button><button type="button" data-s="-1" aria-label="내리기" style="transform:rotate(180deg)">${UP}</button>`;
+    w.appendChild(sp);
+  });
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.num .sp button');if(!b)return;
+  const el=b.closest('.num').querySelector('input');
+  b.dataset.s==='1'?el.stepUp():el.stepDown();
+  fmt(el);
+  el.dispatchEvent(new Event('input',{bubbles:true}));
+});
+const fmt=el=>{const v=parseFloat(el.value);if(!isNaN(v))el.value=v.toFixed(1);};
+document.addEventListener('change',e=>{if(e.target.matches('input[type=number]'))fmt(e.target);});
+const _ba=buildAsm;buildAsm=function(){_ba();wrapNums();};
+function init(j){
+  /* one row per stock: the same stock held in two accounts is added together */
+  const byT={};(j.rows||[]).filter(x=>Number(x.i)>0&&Number(x.m)>0&&Number(x.s)>0).forEach(x=>{const k=String(x.t).toUpperCase(),o=byT[k]||(byT[k]={...x,m:0,s:0,i:0});o.m+=Number(x.m);o.s+=Number(x.s);o.i+=Number(x.i);});
+  const rows=Object.values(byT);
+  if(!rows.length)throw new Error('No holdings found in the sheet.');
+  D=rows.map(x=>{const t=String(x.t).toUpperCase(),a=ASM[t];
+    return [t,a?a[0]:String(x.n||t),Number(x.m),Number(x.s),a?a[1]:secName(x.sec),CAS.has(t)?'CA':'US',a?a[2]:8,a?a[3]:25,a?a[4]:1,a?a[5]:0];});
+  D.sort((p,q)=>p[0].localeCompare(q[0]));
+  N=D.length;TOTAL=D.reduce((s,d)=>s+d[2],0);tk=D.map(d=>d[0]);price=D.map(d=>d[2]/d[3]);ORIG=D.map(d=>d[2]/TOTAL);
+  er=D.map(d=>d[6]/100);vol=D.map(d=>d[7]/100);yl=D.map(d=>d[8]/100);
+  try{const a=JSON.parse(LS.get('tn.asm')||'{}');tk.forEach((t,i)=>{if(a[t]){er[i]=a[t][0];vol[i]=a[t][1];yl[i]=a[t][2];}});}catch(e){}
+  w=ORIG.slice();locked=new Array(N).fill(false);hist=[];lastLog='';
+  try{const st=JSON.parse(LS.get('tn.state')||'null');
+    if(st&&st.tk.join()===tk.join()&&st.orig.every((v,i)=>Math.abs(v-ORIG[i])<1e-9)){w=st.w;locked=st.locked;lastLog=st.lastLog||'';}}catch(e){}
+  const d=new Date(j.asOf);ASOF=isNaN(d)?'':'Updated '+d.toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  $('asof').textContent=ASOF;
+  buildCov();buildAsm();render();
+  $('app').style.display='block';$('setup').style.display='none';
+}
+async function fetchData(url,key){
+  const r=await fetch(url+(url.includes('?')?'&':'?')+'key='+encodeURIComponent(key),{cache:'no-store'});
+  const j=await r.json();
+  if(j.error)throw new Error(j.error=='unauthorized'?'Wrong access key.':j.error);
+  return j;
+}
+function openSetup(can){
+  $('inUrl').value=LS.get('tn.url')||LS.get('h27.url')||'';$('inKey').value=LS.get('tn.key')||LS.get('h27.key')||'';
+  $('setErr').textContent='';$('cancel').style.display=can?'inline-flex':'none';
+  $('app').style.display='none';$('setup').style.display='block';
+}
+async function refresh(){
+  const url=LS.get('tn.url')||LS.get('h27.url'),key=LS.get('tn.key')||LS.get('h27.key');
+  if(!url||!key){openSetup(false);return;}
+  const c=LS.get('tn.cache');if(c&&!N){try{init(JSON.parse(c));}catch(e){}}
+  try{const j=await fetchData(url,key);LS.set('tn.cache',JSON.stringify(j));init(j);}
+  catch(e){if(N)$('asof').textContent=ASOF+' · couldn\'t refresh';else{openSetup(false);$('setErr').textContent=e.message||'Couldn\'t connect.';}}
+}
+$('gear').onclick=()=>openSetup(!!N);
+$('shKey').onclick=()=>{const k=$('inKey'),sh=k.style.webkitTextSecurity!=='none';k.style.webkitTextSecurity=sh?'none':'disc';$('shKey').textContent=sh?'Hide key':'Show key';};
+function copyField(id,btn,label){const el=$(id),v=el.value.trim();if(!v)return;
+  const done=()=>{$(btn).textContent='Copied ✓';setTimeout(()=>{$(btn).textContent=label;},1500);};
+  const old=()=>{const t=el.type;el.type='text';el.select();el.setSelectionRange(0,v.length);try{document.execCommand('copy');done();}catch(e){}el.type=t;el.blur();};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(v).then(done,old);else old();}
+$('cpKey').onclick=()=>copyField('inKey','cpKey','Copy key');
+$('cpUrl').onclick=()=>copyField('inUrl','cpUrl','Copy link');
+$('cancel').onclick=()=>{$('setup').style.display='none';$('app').style.display='block';};
+$('connect').onclick=async()=>{
+  const url=$('inUrl').value.trim(),key=$('inKey').value.trim();
+  if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(url)){$('setErr').textContent='Paste the Apps Script link that starts with https://script.google.com/';return;}
+  if(!key){$('setErr').textContent='Enter your access key.';return;}
+  $('connect').textContent='Connecting…';
+  try{const j=await fetchData(url,key);LS.set('tn.url',url);LS.set('tn.key',key);LS.set('tn.cache',JSON.stringify(j));init(j);}
+  catch(e){$('setErr').textContent=e.message||'Couldn\'t connect. Check the link.';}
+  $('connect').textContent='Connect';
+};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&N)refresh();});
+refresh();
+}
+</script>
+</body>
+</html>
